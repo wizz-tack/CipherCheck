@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none';">
+  <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="CipherCheck v2.1.1 — Offline bilingual password strength analyzer and unbiased conditional-rejection CSPRNG password generator.">
+  <title>CipherCheck v2.1.1 — Local Password Strength Analyzer &amp; Generator</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link" data-i18n="skipToMain">Skip to main content</a>
+
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-primary" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-secondary" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <header class="site-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l7 3v5c0 4.8-3 8.8-7 10-4-1.2-7-5.2-7-10V6l7-3z"></path>
+            <rect x="9.5" y="11" width="5" height="4" rx="1"></rect>
+            <path d="M10.5 11V9.7a1.5 1.5 0 0 1 3 0V11"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">
+            <span data-i18n="brandTitle">CipherCheck</span>
+            <span class="version-badge" data-i18n="brandVersion">v2.1.1</span>
+          </h1>
+          <p class="brand-subtitle" data-i18n="brandSubtitle">Local Password Strength Analyzer &amp; Secure Generator</p>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <div class="lang-switch" role="group" aria-label="Language selection" data-i18n-aria-label="langSwitcherLabel">
+          <button type="button" id="lang-en" class="lang-btn is-active" data-lang="en" aria-pressed="true" lang="en">EN</button>
+          <button type="button" id="lang-lo" class="lang-btn" data-lang="lo" aria-pressed="false" lang="lo">ລາວ</button>
+        </div>
+
+        <div class="privacy-pill" role="status" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span data-i18n="privacyPill">Local-Only · CSP connect-src 'none'</span>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content" class="dashboard" tabindex="-1">
+      <!-- Primary Analyzer Card -->
+      <section class="panel panel-hero" aria-labelledby="analyzer-heading">
+        <div class="panel-header">
+          <h2 id="analyzer-heading" class="panel-title" data-i18n="analyzerHeading">Real-Time Analyzer</h2>
+          <span id="rating-badge" class="rating-badge tier-idle">Awaiting input</span>
+        </div>
+
+        <form id="analyzer-form" class="input-group" novalidate autocomplete="off">
+          <label for="password-input" class="input-label" data-i18n="inputLabel">
+            Enter a password or passphrase to analyze (max 256 characters)
+          </label>
+          <div class="password-field">
+            <input
+              id="password-input"
+              class="password-input"
+              type="password"
+              name="password-check"
+              maxlength="256"
+              placeholder="Type a test password (processed only in memory)..."
+              data-i18n-placeholder="inputPlaceholder"
+              autocomplete="new-password"
+              autocapitalize="off"
+              autocorrect="off"
+              spellcheck="false"
+              data-lpignore="true"
+              data-1p-ignore="true"
+              aria-describedby="privacy-hint strength-summary"
+            >
+            <div class="field-actions">
+              <button
+                type="button"
+                id="clear-btn"
+                class="icon-btn"
+                aria-label="Clear password input"
+                data-i18n-aria-label="clearAriaLabel"
+                title="Clear input (Esc)"
+                data-i18n-title="clearTitle"
+                hidden
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </button>
+              <button
+                type="button"
+                id="toggle-visibility"
+                class="icon-btn"
+                aria-label="Show password"
+                aria-pressed="false"
+                aria-controls="password-input"
+                title="Show password"
+              >
+                <svg id="visibility-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2.2 12S5.8 5.5 12 5.5 21.8 12 21.8 12 18.2 18.5 12 18.5 2.2 12 2.2 12z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <p id="privacy-hint" class="input-hint" data-i18n="privacyHint">
+            Do not enter real production passwords into educational tools. This app processes inputs in browser memory (max 256 characters) and does not call storage, logging, or network APIs.
+          </p>
+        </form>
+
+        <!-- Animated Strength Meter -->
+        <div class="meter-block">
+          <div class="meter-meta">
+            <span id="strength-summary" class="meter-label" aria-live="polite">Enter text to compute strength score</span>
+            <span id="score-readout" class="mono-value">0 / 6</span>
+          </div>
+          <div
+            id="strength-progressbar"
+            class="meter-track"
+            role="progressbar"
+            aria-label="Password strength score"
+            data-i18n-aria-label="progressbarLabel"
+            aria-valuemin="0"
+            aria-valuemax="6"
+            aria-valuenow="0"
+            aria-valuetext="Awaiting input"
+          >
+            <div id="meter-fill" class="meter-fill tier-idle"></div>
+            <div class="meter-segments" aria-hidden="true">
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+          </div>
+          <div class="meter-scale" aria-hidden="true">
+            <span data-i18n="scaleVeryWeak">Very Weak</span>
+            <span data-i18n="scaleWeak">Weak</span>
+            <span data-i18n="scaleFair">Fair</span>
+            <span data-i18n="scaleStrong">Strong</span>
+            <span data-i18n="scaleVeryStrong">Very Strong</span>
+          </div>
+        </div>
+
+        <!-- Sample Demo Inputs (no hardcoded random sample) -->
+        <div class="samples-bar">
+          <span class="samples-label" data-i18n="samplesLabel">Try sample:</span>
+          <button type="button" class="sample-chip" data-sample="123456">123456</button>
+          <button type="button" class="sample-chip" data-sample="P@ssw0rd!">P@ssw0rd!</button>
+          <button type="button" class="sample-chip" data-sample="Summer2025!">Summer2025!</button>
+          <button type="button" class="sample-chip" data-sample="Abcdef123456!">Abcdef123456!</button>
+          <button type="button" class="sample-chip" data-sample="correct horse battery staple" data-i18n="samplePassphrase">Famous XKCD Phrase</button>
+          <button type="button" id="sample-random-btn" class="sample-chip sample-chip-accent" data-i18n="sampleRandom">Generate Random 16</button>
+        </div>
+      </section>
+
+      <!-- Key Metrics Grid -->
+      <section class="metrics-grid" aria-label="Password metrics" data-i18n-aria-label="metricsRegionLabel">
+        <article class="metric-card">
+          <span class="metric-label" data-i18n="metricLength">Length</span>
+          <div class="metric-value-row">
+            <span id="metric-length" class="metric-value mono-value">0</span>
+            <span class="metric-unit" data-i18n="metricChars">chars</span>
+          </div>
+          <span id="metric-length-note" class="metric-note">Aim for 12+ (16+ best, max 256)</span>
+        </article>
+
+        <article class="metric-card">
+          <span class="metric-label" data-i18n="metricPool">Character Pool</span>
+          <div class="metric-value-row">
+            <span id="metric-pool" class="metric-value mono-value">0</span>
+            <span class="metric-unit" data-i18n="metricSymbolsUnit">chars</span>
+          </div>
+          <span id="metric-pool-note" class="metric-note">Unique sets detected</span>
+        </article>
+
+        <article class="metric-card">
+          <span class="metric-label" data-i18n="metricRawEntropy">Pool Upper Bound</span>
+          <div class="metric-value-row">
+            <span id="metric-raw-entropy" class="metric-value mono-value">0.0</span>
+            <span class="metric-unit" data-i18n="metricBitsUnit">bits</span>
+          </div>
+          <span class="metric-note" data-i18n="metricRawEntropyNote">L × log2(pool), rounded</span>
+        </article>
+
+        <article class="metric-card">
+          <span class="metric-label" data-i18n="metricHeuristic">Heuristic Index</span>
+          <div class="metric-value-row">
+            <span id="metric-heuristic" class="metric-value mono-value">~0</span>
+            <span class="metric-unit" data-i18n="metricHeuristicUnit">est.</span>
+          </div>
+          <span class="metric-note" data-i18n="metricHeuristicNote">Not measured entropy</span>
+        </article>
+
+        <article class="metric-card">
+          <span class="metric-label" data-i18n="metricScore">Score</span>
+          <div class="metric-value-row">
+            <span id="metric-score" class="metric-value mono-value">0</span>
+            <span class="metric-unit">/ 6</span>
+          </div>
+          <span id="metric-score-note" class="metric-note">Rule-based bucket (0–6)</span>
+        </article>
+      </section>
+
+      <!-- Secure Password Generator Panel -->
+      <section class="panel panel-generator" aria-labelledby="generator-heading">
+        <div class="panel-header">
+          <h2 id="generator-heading" class="panel-title" data-i18n="generatorHeading">Secure Password Generator</h2>
+          <span class="panel-tag tag-accent" data-i18n="generatorTag">Conditional Rejection Sampling</span>
+        </div>
+
+        <p class="generator-desc" data-i18n="generatorDesc">
+          Draws complete candidate passwords using crypto.getRandomValues() with per-index rejection sampling, rejecting any candidate missing a required character set. Assuming an ideal CSPRNG, every valid password in V has exact probability 1 / |V|.
+        </p>
+
+        <div class="gen-output-row">
+          <div class="password-field gen-output-field">
+            <label for="gen-output" class="sr-only" data-i18n="genOutputLabel">Generated password</label>
+            <input
+              id="gen-output"
+              class="password-input gen-output-input"
+              type="text"
+              readonly
+              autocomplete="off"
+              autocapitalize="off"
+              autocorrect="off"
+              spellcheck="false"
+              data-lpignore="true"
+              data-1p-ignore="true"
+              placeholder="Click Generate to create an unbiased random password"
+              data-i18n-placeholder="genOutputPlaceholder"
+              aria-describedby="gen-status"
+            >
+            <div class="field-actions">
+              <button
+                type="button"
+                id="gen-toggle-visibility"
+                class="icon-btn"
+                aria-label="Hide password"
+                aria-pressed="true"
+                aria-controls="gen-output"
+                title="Hide password"
+              >
+                <svg id="gen-visibility-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10.7 5.7A9.4 9.4 0 0 1 12 5.5c6.2 0 9.8 6.5 9.8 6.5a18.2 18.2 0 0 1-3.2 4.1"></path>
+                  <path d="M6.6 6.7A18.2 18.2 0 0 0 2.2 12s3.6 6.5 9.8 6.5a9.4 9.4 0 0 0 5.4-1.7"></path>
+                  <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"></path>
+                  <line x1="3" y1="3" x2="21" y2="21"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="gen-actions">
+            <button type="button" id="gen-btn" class="btn btn-primary" data-i18n="genBtn">Generate Password</button>
+            <button type="button" id="gen-copy-btn" class="btn btn-secondary" disabled data-i18n="genCopyBtn">Copy</button>
+            <button type="button" id="gen-clear-clip-btn" class="btn btn-secondary" hidden data-i18n="genClearClipboardBtn">Clear Clipboard</button>
+            <button type="button" id="gen-use-btn" class="btn btn-secondary" disabled data-i18n="genUseBtn">Send to Analyzer</button>
+          </div>
+        </div>
+
+        <p id="gen-status" class="gen-status" role="status" aria-live="polite"></p>
+
+        <div class="gen-controls-grid">
+          <div class="gen-length-box">
+            <div class="gen-length-header">
+              <label for="gen-length-range" class="input-label" data-i18n="genLengthLabel">Password length</label>
+              <div class="gen-length-number-wrap">
+                <label for="gen-length-number" class="sr-only" data-i18n="genLengthLabel">Password length</label>
+                <input id="gen-length-number" class="num-input mono-value" type="number" min="8" max="64" value="20">
+              </div>
+            </div>
+            <input id="gen-length-range" class="range-input" type="range" min="8" max="64" value="20">
+            <div class="range-scale mono-value" aria-hidden="true">
+              <span>8</span>
+              <span>20</span>
+              <span>36</span>
+              <span>50</span>
+              <span>64</span>
+            </div>
+          </div>
+
+          <fieldset class="gen-options-box">
+            <legend class="input-label" data-i18n="genCharsetLegend">Character sets</legend>
+            <div class="checkbox-grid">
+              <label class="checkbox-card">
+                <input type="checkbox" id="opt-lower" checked>
+                <span><span data-i18n="genLower">Lowercase</span> <span class="mono-dim">(a–z)</span></span>
+              </label>
+              <label class="checkbox-card">
+                <input type="checkbox" id="opt-upper" checked>
+                <span><span data-i18n="genUpper">Uppercase</span> <span class="mono-dim">(A–Z)</span></span>
+              </label>
+              <label class="checkbox-card">
+                <input type="checkbox" id="opt-digits" checked>
+                <span><span data-i18n="genDigits">Digits</span> <span class="mono-dim">(0–9)</span></span>
+              </label>
+              <label class="checkbox-card">
+                <input type="checkbox" id="opt-symbols" checked>
+                <span><span data-i18n="genSymbols">Symbols</span> <span class="mono-dim">(!@#...)</span></span>
+              </label>
+              <label class="checkbox-card">
+                <input type="checkbox" id="opt-spaces">
+                <span><span data-i18n="genSpaces">Spaces</span> <span class="mono-dim">( )</span></span>
+              </label>
+              <label class="checkbox-card checkbox-card-wide">
+                <input type="checkbox" id="opt-ambiguous">
+                <span>
+                  <span data-i18n="genExcludeAmbiguous">Exclude ambiguous characters</span>
+                  <span class="mono-dim" data-i18n="genExcludeAmbiguousHint">(0, O, o, 1, l, I, |)</span>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+        </div>
+
+        <div class="gen-metrics-split">
+          <div class="gen-metrics-card">
+            <h3 class="gen-sub-heading" data-i18n="genPreviewHeading">Configuration Preview (next generation)</h3>
+            <div class="gen-meta-pills">
+              <span class="meta-pill">
+                <span data-i18n="genPoolLabel">Pool:</span>
+                <strong id="gen-pool-readout" class="mono-value">94</strong>
+              </span>
+              <span class="meta-pill">
+                <span data-i18n="genExactCountLabel">Exact valid count |V|:</span>
+                <strong id="gen-exact-count-readout" class="mono-value">0</strong>
+              </span>
+              <span class="meta-pill">
+                <span data-i18n="genExactEntropyLabel">Constrained log2(|V|):</span>
+                <strong id="gen-exact-entropy-readout" class="mono-value">≈ 0.00 bits</strong>
+              </span>
+              <span class="meta-pill">
+                <span data-i18n="genUnconstrainedLabel">Unconstrained bound:</span>
+                <strong id="gen-unconstrained-readout" class="mono-value">≈ 0.00 bits</strong>
+              </span>
+              <span class="meta-pill">
+                <span data-i18n="genAcceptRateLabel">Est. accept rate:</span>
+                <strong id="gen-accept-rate-readout" class="mono-value">0%</strong>
+              </span>
+            </div>
+            <details class="exact-count-details">
+              <summary data-i18n="genExactCountToggle">View full exact integer |V|</summary>
+              <code id="gen-exact-count-full" class="exact-count-full mono-value">0</code>
+            </details>
+          </div>
+
+          <div class="gen-metrics-card gen-metrics-card-active">
+            <h3 class="gen-sub-heading" data-i18n="genActiveHeading">Current Generated Password</h3>
+            <p id="gen-active-empty" class="gen-active-empty" data-i18n="genActiveEmpty">
+              No active password. Click Generate to create one matching the current settings.
+            </p>
+            <div id="gen-active-pills" class="gen-meta-pills" hidden>
+              <span class="meta-pill">
+                <span data-i18n="genActiveLengthLabel">Length:</span>
+                <strong id="gen-active-length" class="mono-value">—</strong>
+              </span>
+              <span class="meta-pill">
+                <span data-i18n="genActivePoolLabel">Pool:</span>
+                <strong id="gen-active-pool" class="mono-value">—</strong>
+              </span>
+              <span class="meta-pill">
+                <span data-i18n="genActiveEntropyLabel">log2(|V|) (rounded):</span>
+                <strong id="gen-active-entropy" class="mono-value">—</strong>
+              </span>
+              <span class="meta-pill">
+                <span data-i18n="genActiveAttemptsLabel">Attempts:</span>
+                <strong id="gen-active-attempts" class="mono-value">—</strong>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <p class="gen-footnote" data-i18n="genExactNote">
+          |V| is the exact combinatorial integer count computed with BigInt inclusion-exclusion. Displayed bit values are rounded approximations of log2(|V|) and apply only to unbiased CSPRNG outputs.
+        </p>
+      </section>
+
+      <!-- Analysis Details Split Grid -->
+      <div class="details-grid">
+        <!-- Checklist Card -->
+        <section class="panel" aria-labelledby="checks-heading">
+          <div class="panel-header">
+            <h2 id="checks-heading" class="panel-title" data-i18n="checksHeading">Security Checks</h2>
+            <span class="panel-tag" data-i18n="checksTag">Live Matrix</span>
+          </div>
+
+          <ul id="checks-list" class="checks-list">
+            <li class="check-item state-idle" data-check="length12">
+              <span class="check-icon" aria-hidden="true"></span>
+              <span class="check-text" data-i18n="checkLength12">At least 12 characters</span>
+            </li>
+            <li class="check-item state-idle" data-check="length16">
+              <span class="check-icon" aria-hidden="true"></span>
+              <span class="check-text" data-i18n="checkLength16">16+ characters (recommended)</span>
+            </li>
+            <li class="check-item state-idle" data-check="lower">
+              <span class="check-icon" aria-hidden="true"></span>
+              <span class="check-text"><span data-i18n="checkLower">Lowercase letters</span> <span class="mono-dim">(a–z, +26)</span></span>
+            </li>
+            <li class="check-item state-idle" data-check="upper">
+              <span class="check-icon" aria-hidden="true"></span>
+              <span class="check-text"><span data-i18n="checkUpper">Uppercase letters</span> <span class="mono-dim">(A–Z, +26)</span></span>
+            </li>
+            <li class="check-item state-idle" data-check="digit">
+              <span class="check-icon" aria-hidden="true"></span>
+              <span class="check-text"><span data-i18n="checkDigit">Digits</span> <span class="mono-dim">(0–9, +10)</span></span>
+            </li>
+            <li class="check-item state-idle" data-check="symbol">
+              <span class="check-icon" aria-hidden="true"></span>
+              <span class="check-text"><span data-i18n="checkSymbol">ASCII symbols</span> <span class="mono-dim">(!@#, +32)</span></span>
+            </li>
+            <li class="check-item state-idle" data-check="space">
+              <span class="check-icon" aria-hidden="true"></span>
+              <span class="check-text"><span data-i18n="checkSpace">Spaces / passphrase</span> <span class="mono-dim">(+1)</span></span>
+            </li>
+            <li class="check-item state-idle" data-check="notCommon">
+              <span class="check-icon" aria-hidden="true"></span>
+              <span class="check-text" data-i18n="checkNotCommon">No common word or leetspeak variant</span>
+            </li>
+            <li class="check-item state-idle" data-check="noPhrase">
+              <span class="check-icon" aria-hidden="true"></span>
+              <span class="check-text" data-i18n="checkNoPhrase">No known passphrase or common-word phrase</span>
+            </li>
+            <li class="check-item state-idle" data-check="noRepeats">
+              <span class="check-icon" aria-hidden="true"></span>
+              <span class="check-text" data-i18n="checkNoRepeats">No 3+ repeated chars in a row</span>
+            </li>
+            <li class="check-item state-idle" data-check="noChunks">
+              <span class="check-icon" aria-hidden="true"></span>
+              <span class="check-text" data-i18n="checkNoChunks">No repeated chunks or words (e.g., abcabc)</span>
+            </li>
+            <li class="check-item state-idle" data-check="noSequences">
+              <span class="check-icon" aria-hidden="true"></span>
+              <span class="check-text" data-i18n="checkNoSequences">No keyboard or linear sequences</span>
+            </li>
+            <li class="check-item state-idle" data-check="noDates">
+              <span class="check-icon" aria-hidden="true"></span>
+              <span class="check-text" data-i18n="checkNoDates">No obvious year or date pattern</span>
+            </li>
+          </ul>
+        </section>
+
+        <!-- Feedback & Entropy Limitations -->
+        <div class="right-column">
+          <section class="panel" aria-labelledby="feedback-heading">
+            <div class="panel-header">
+              <h2 id="feedback-heading" class="panel-title" data-i18n="feedbackHeading">Actionable Feedback</h2>
+              <span class="panel-tag" data-i18n="feedbackTag">Guidance</span>
+            </div>
+            <ul id="feedback-list" class="feedback-list" aria-live="polite">
+              <li class="feedback-item">Start typing above, pick a sample, or generate a password to inspect how length, variety, and patterns affect strength.</li>
+            </ul>
+          </section>
+
+          <section class="panel panel-entropy" aria-labelledby="entropy-heading">
+            <div class="panel-header">
+              <h2 id="entropy-heading" class="panel-title" data-i18n="entropyHeading">Entropy &amp; Score Limitations</h2>
+              <span class="panel-tag tag-warn" data-i18n="entropyTag">Read Honestly</span>
+            </div>
+
+            <div class="formula-box">
+              <span class="formula-label" data-i18n="formulaLabel">Theoretical pool upper bound (typed input)</span>
+              <code id="entropy-formula" class="formula-code">L × log2(pool) = 0 × log2(0) = 0.0 bits</code>
+              <span class="formula-sub">
+                <span data-i18n="adjustedLabel">Heuristic penalty index (not measured entropy):</span>
+                <strong id="heuristic-inline" class="mono-value">~0 est.</strong>
+              </span>
+            </div>
+
+            <div class="entropy-bar-wrap">
+              <div class="entropy-bar-track" aria-hidden="true">
+                <div id="entropy-bar-fill" class="entropy-bar-fill tier-idle"></div>
+              </div>
+              <div class="entropy-scale" aria-hidden="true">
+                <span>0</span>
+                <span>40</span>
+                <span>60</span>
+                <span>80</span>
+                <span>128+</span>
+              </div>
+            </div>
+
+            <div id="entropy-mismatch-alert" class="callout-alert" role="note" hidden>
+              <strong data-i18n="mismatchAlertTitle">Misleading pool upper bound:</strong>
+              <span data-i18n="mismatchAlertBody">This input shows a high pool upper bound because it is long or mixes character sets, yet it triggered a common-word, phrase, or pattern detector. Attackers guess predictable patterns first.</span>
+            </div>
+
+            <div class="distinction-grid">
+              <div class="distinction-item">
+                <strong data-i18n="distinctionGeneratorTitle">Exact Count vs. Rounded Entropy:</strong>
+                <span data-i18n="distinctionGeneratorBody">|V| is an exact combinatorial count for the generator's constrained space; displayed log2(|V|) bits are rounded values and apply only to unbiased CSPRNG outputs.</span>
+              </div>
+              <div class="distinction-item">
+                <strong data-i18n="distinctionBoundTitle">Pool Upper Bound:</strong>
+                <span data-i18n="distinctionBoundBody">L × log2(pool) assumes every typed character was picked uniformly at random.</span>
+              </div>
+              <div class="distinction-item">
+                <strong data-i18n="distinctionHeuristicTitle">Heuristic Penalty Index:</strong>
+                <span data-i18n="distinctionHeuristicBody">A rough educational score discount for detected patterns—not actual measured cryptographic entropy.</span>
+              </div>
+            </div>
+
+            <ul class="limitations-list">
+              <li><strong data-i18n="limitation1Title">Entropy cannot be measured from a single string:</strong> <span data-i18n="limitation1Body">Entropy is a property of the process that created the password, not the string alone.</span></li>
+              <li><strong data-i18n="limitation2Title">Scores (0–6) are simplified buckets:</strong> <span data-i18n="limitation2Body">Rule-based scores miss personal details, context, non-English phrases, and password reuse across sites.</span></li>
+              <li><strong data-i18n="limitation3Title">Finite offline wordlists:</strong> <span data-i18n="limitation3Body">Only small curated demo lists (~55 passwords, ~30 phrases, ~210 words) are checked locally. Real protection requires a password manager, MFA, and large breach lists.</span></li>
+              <li><strong data-i18n="limitation4Title">No exact crack-time promise:</strong> <span data-i18n="limitation4Body">Real guessing speed depends on the server hash algorithm (e.g., Argon2id vs. MD5), salt, attacker hardware, and online rate limiting.</span></li>
+            </ul>
+          </section>
+        </div>
+      </div>
+
+      <!-- Privacy Architecture Card -->
+      <section class="panel panel-privacy" aria-labelledby="privacy-heading">
+        <h2 id="privacy-heading" class="panel-title" data-i18n="privacyHeading">Privacy Design &amp; Technical Limits</h2>
+        <div class="privacy-grid">
+          <div class="privacy-item">
+            <span class="privacy-kicker" data-i18n="privacyClientTitle">Browser-Side Processing</span>
+            <p data-i18n="privacyClientBody">Analysis and generation execute in local JavaScript memory. This app does not send inputs to any server, though browser extensions or compromised OS software remain outside app control.</p>
+          </div>
+          <div class="privacy-item">
+            <span class="privacy-kicker" data-i18n="privacyZeroTitle">No App Storage or Logging</span>
+            <p data-i18n="privacyZeroBody">Application code does not call localStorage, sessionStorage, cookies, IndexedDB, or console logging—language preference is also kept in memory only.</p>
+          </div>
+          <div class="privacy-item">
+            <span class="privacy-kicker" data-i18n="privacyCspTitle">CSP &amp; Browser Boundaries</span>
+            <p data-i18n="privacyCspBody">Meta CSP sets connect-src 'none', object-src 'none', and form-action 'none'. Server HTTP headers are still needed for frame-ancestors and hard Cache-Control: no-store, and JS cannot deterministically zeroize immutable heap strings.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p data-i18n="footerText">CipherCheck v2.1.1 · Offline-ready · Pure HTML, CSS &amp; JavaScript · Educational cybersecurity portfolio project.</p>
+    </footer>
+  </div>
+
+  <script src="i18n.js"></script>
+  <script src="crypto-core.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
